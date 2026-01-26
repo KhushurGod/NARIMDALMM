@@ -7,12 +7,12 @@ Automated installer for 26+ school computers running Zorin OS. Installs educatio
 **On each Zorin PC, open Terminal (Ctrl+Alt+T) and run:**
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/YOUR-USERNAME/zorin-school-installer/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/KhushurGod/zorin-school-installer/main/install.sh | bash
 ```
 
 Or download and run:
 ```bash
-wget https://raw.githubusercontent.com/YOUR-USERNAME/zorin-school-installer/main/install.sh
+wget https://raw.githubusercontent.com/KhushurGod/zorin-school-installer/main/install.sh
 chmod +x install.sh
 ./install.sh
 ```
