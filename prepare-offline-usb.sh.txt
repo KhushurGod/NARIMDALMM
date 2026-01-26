@@ -1,0 +1,124 @@
+#!/bin/bash
+
+################################################################################
+# USB Preparation Script
+# Run this on a computer with internet to prepare USB for offline installation
+################################################################################
+
+set -e
+
+GREEN='\033[0;32m'
+BLUE='\033[0;34m'
+NC='\033[0m'
+
+echo -e "${BLUE}╔════════════════════════════════════════════════════════════╗${NC}"
+echo -e "${BLUE}║        USB Drive Preparation for Offline Install          ║${NC}"
+echo -e "${BLUE}╚════════════════════════════════════════════════════════════╝${NC}"
+echo ""
+echo "This script will download all required files for offline installation."
+echo "You'll need:"
+echo "  • Internet connection"
+echo "  • ~3GB free space"
+echo "  • About 20 minutes"
+echo ""
+read -p "Continue? (y/n): " -n 1 -r
+echo
+if [[ ! $REPLY =~ ^[Yy]$ ]]; then
+    exit 0
+fi
+
+# Create directory structure
+echo "Creating directories..."
+mkdir -p offline-packages/debs
+mkdir -p offline-packages/windows-programs
+cd offline-packages
+
+echo -e "${GREEN}✓${NC} Directories created"
+
+# Download .deb packages
+echo ""
+echo "Downloading Linux packages..."
+cd debs
+
+# Download packages without installing
+apt-get download pinta krita gimp 2>/dev/null || echo "Note: Some packages may need sudo"
+apt-get download libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-draw 2>/dev/null
+apt-get download scribus pencil2d 2>/dev/null
+apt-get download audacity kdenlive openshot-qt 2>/dev/null
+apt-get download python3-tk python3-turtle idle3 2>/dev/null
+apt-get download wine wine32 wine64 winetricks 2>/dev/null
+
+echo -e "${GREEN}✓${NC} Linux packages downloaded"
+
+# Download Windows programs
+echo ""
+echo "Downloading Windows programs..."
+cd ../windows-programs
+
+echo "  Downloading Flowgorithm..."
+wget -q --show-progress -O Flowgorithm-setup.exe "http://www.flowgorithm.org/downloads/Flowgorithm-3.5.1.exe"
+
+echo "  Downloading Small Basic..."
+wget -q --show-progress -O SmallBasic.msi "https://download.microsoft.com/download/4/0/6/4067D2E5-EFBF-4BF5-9E3C-3F3BF3F2E48E/SmallBasic.msi"
+
+echo "  Downloading Pivot Animator..."
+wget -q --show-progress -O Pivot.exe "https://pivotanimator.net/Files/Pivot5Beta.exe"
+
+echo "  Downloading Unfreez..."
+wget -q --show-progress -O Unfreez.zip "http://www.whitsoftdev.com/unfreez/unfreez.zip"
+unzip -q Unfreez.zip
+rm Unfreez.zip
+
+cd ../..
+
+echo -e "${GREEN}✓${NC} Windows programs downloaded"
+
+# Create README for USB
+cat > offline-packages/README.txt <<'EOF'
+OFFLINE INSTALLATION USB DRIVE
+================================
+
+This USB contains all software needed for Zorin OS school computers.
+
+TO INSTALL ON A COMPUTER:
+
+1. Insert this USB drive
+2. Open Terminal (Ctrl+Alt+T)
+3. Run these commands:
+
+   cd /media/YOUR-USB-NAME/
+   bash install-offline.sh
+
+4. Enter your password when prompted
+5. Wait for installation to complete
+
+WHAT'S INCLUDED:
+- Graphics tools (Pinta, Krita, GIMP)
+- Office suite (LibreOffice)
+- Animation tools (Pencil2D)
+- Audio/Video editors (Audacity, Kdenlive, OpenShot)
+- Programming tools (Python, Wine)
+- Windows programs (Flowgorithm, Small Basic, Pivot, Unfreez)
+
+TROUBLESHOOTING:
+If installation fails, make sure:
+- You're running as regular user (not root)
+- You enter your password when asked
+- USB drive is properly mounted
+
+For support: https://github.com/YOUR-USERNAME/zorin-school-installer
+EOF
+
+echo ""
+echo -e "${GREEN}╔════════════════════════════════════════════════════════════╗${NC}"
+echo -e "${GREEN}║              USB Preparation Complete! ✓                   ║${NC}"
+echo -e "${GREEN}╚════════════════════════════════════════════════════════════╝${NC}"
+echo ""
+echo "All files downloaded to: ./offline-packages/"
+echo ""
+echo "Next steps:"
+echo "  1. Copy the 'offline-packages' folder to your USB drive"
+echo "  2. Also copy 'install-offline.sh' to the same USB"
+echo "  3. On each computer, run: bash /media/usb-name/install-offline.sh"
+echo ""
+ls -lh offline-packages/

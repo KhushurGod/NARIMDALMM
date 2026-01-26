@@ -1,0 +1,182 @@
+#!/bin/bash
+
+################################################################################
+# Zorin OS School Software Installer - OFFLINE VERSION
+# Use this when computers don't have internet access
+################################################################################
+
+set -e
+
+# Colors
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+BLUE='\033[0;34m'
+NC='\033[0m'
+
+print_header() {
+    clear
+    echo -e "${BLUE}╔════════════════════════════════════════════════════════════╗${NC}"
+    echo -e "${BLUE}║   Zorin OS School Installer - OFFLINE MODE                ║${NC}"
+    echo -e "${BLUE}╚════════════════════════════════════════════════════════════╝${NC}"
+    echo ""
+}
+
+print_success() {
+    echo -e "${GREEN}✓${NC} $1"
+}
+
+print_error() {
+    echo -e "${RED}✗${NC} $1"
+}
+
+print_warning() {
+    echo -e "${YELLOW}⚠${NC} $1"
+}
+
+# Detect script location (should be on USB)
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+USB_PATH="$SCRIPT_DIR"
+
+print_header
+
+echo "USB Installation Mode"
+echo "USB Location: $USB_PATH"
+echo ""
+
+# Check if offline-packages directory exists
+if [ ! -d "$USB_PATH/offline-packages" ]; then
+    print_error "offline-packages directory not found!"
+    echo ""
+    echo "To prepare USB for offline installation:"
+    echo "  1. Run: bash prepare-offline-usb.sh"
+    echo "  2. Copy entire folder to USB"
+    echo "  3. Run this script from USB"
+    exit 1
+fi
+
+echo "Installing software from USB..."
+echo ""
+
+# Install .deb packages from USB
+if [ -d "$USB_PATH/offline-packages/debs" ]; then
+    echo "Installing packages..."
+    cd "$USB_PATH/offline-packages/debs"
+    sudo dpkg -i *.deb 2>/dev/null || true
+    sudo apt-get install -f -y
+    print_success "Packages installed"
+else
+    print_warning "No .deb packages found"
+fi
+
+# Copy Windows programs
+if [ -d "$USB_PATH/offline-packages/windows-programs" ]; then
+    echo "Copying Windows programs..."
+    mkdir -p ~/WindowsPrograms
+    cp -r "$USB_PATH/offline-packages/windows-programs/"* ~/WindowsPrograms/
+    print_success "Windows programs copied to ~/WindowsPrograms"
+else
+    print_warning "No Windows programs found on USB"
+fi
+
+# Create launcher (same as online version)
+mkdir -p ~/Desktop
+
+cat > ~/Desktop/Windows-Programs-Launcher.sh <<'EOF'
+#!/bin/bash
+
+choice=$(zenity --list --title="Windows Programs Launcher" \
+    --text="Select a program to run:" \
+    --column="Program" --column="Description" \
+    "Flowgorithm" "Flowchart programming tool" \
+    "Small Basic" "Microsoft programming language" \
+    "Pivot Animator" "Stick figure animation" \
+    "Unfreez" "GIF animation creator" \
+    --height=300 --width=500 2>/dev/null)
+
+case $choice in
+    "Flowgorithm")
+        cd ~/WindowsPrograms
+        wine Flowgorithm-setup.exe
+        ;;
+    "Small Basic")
+        cd ~/WindowsPrograms
+        wine msiexec /i SmallBasic.msi
+        ;;
+    "Pivot Animator")
+        cd ~/WindowsPrograms
+        wine Pivot.exe
+        ;;
+    "Unfreez")
+        cd ~/WindowsPrograms
+        wine Unfreez.exe
+        ;;
+esac
+EOF
+
+chmod +x ~/Desktop/Windows-Programs-Launcher.sh
+gio set ~/Desktop/Windows-Programs-Launcher.sh metadata::trusted true 2>/dev/null
+
+cat > ~/Desktop/windows-programs.desktop <<EOF
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Windows Programs
+Comment=Launch Windows educational software
+Exec=bash ~/Desktop/Windows-Programs-Launcher.sh
+Icon=applications-other
+Terminal=false
+Categories=Education;
+EOF
+
+chmod +x ~/Desktop/windows-programs.desktop
+gio set ~/Desktop/windows-programs.desktop metadata::trusted true 2>/dev/null
+
+# Create software guide
+cat > ~/Desktop/SOFTWARE-GUIDE.txt <<EOF
+INSTALLED SOFTWARE GUIDE
+========================
+
+GRAPHICS & PAINTING:
+- Pinta: Simple paint program (Paint.NET alternative)
+- Krita: Advanced digital painting
+- GIMP: Professional image editing
+
+OFFICE SUITE:
+- LibreOffice Writer: Word alternative
+- LibreOffice Calc: Excel alternative  
+- LibreOffice Impress: PowerPoint alternative
+- LibreOffice Draw: Publisher alternative
+
+ANIMATION:
+- Pencil2D: 2D animation
+
+AUDIO & VIDEO:
+- Audacity: Audio recording and editing
+- Kdenlive: Professional video editor
+- OpenShot: Simple video editor
+
+PROGRAMMING:
+- Python IDLE: Python programming with Turtle graphics
+- Flowgorithm: Flowchart programming (Windows/Wine)
+- Small Basic: Microsoft programming language (Windows/Wine)
+
+WINDOWS PROGRAMS:
+Click "Windows Programs" icon on desktop to launch:
+- Flowgorithm
+- Small Basic
+- Pivot Animator
+- Unfreez
+
+All programs can be found in the Applications menu.
+EOF
+
+print_header
+echo -e "${GREEN}╔════════════════════════════════════════════════════════════╗${NC}"
+echo -e "${GREEN}║            Offline Installation Complete! ✓                ║${NC}"
+echo -e "${GREEN}╚════════════════════════════════════════════════════════════╝${NC}"
+echo ""
+echo "Software installed from USB successfully!"
+echo ""
+echo "Check Applications menu and Desktop for installed programs."
+echo ""
